@@ -2,7 +2,7 @@
 
 Hệ thống **bầu cử điện tử (E-Voting)** được xây dựng cho mục đích học tập, mô phỏng quy trình bỏ phiếu trực tuyến với **Paillier Homomorphic Encryption**.
 
-Mục tiêu của project là cho phép người dùng bỏ phiếu mà lựa chọn của voter không được lưu trực tiếp dưới dạng plaintext. Phiếu được mã hóa trước khi lưu vào database và hệ thống có thể thực hiện **Homomorphic Tally** trên các ciphertext.
+Mục tiêu của project là cho phép người dùng bỏ phiếu mà lựa chọn của voter không được lưu trực tiếp dưới dạng plaintext. Phiếu được mã hóa trước khi lưu vào database, và hệ thống có thể thực hiện **Homomorphic Tally** trên các ciphertext.
 
 ---
 
@@ -14,33 +14,33 @@ Hệ thống gồm hai khu vực sử dụng riêng biệt:
 
 Admin chịu trách nhiệm quản lý toàn bộ hệ thống:
 
-- Quản lý cuộc bầu cử.
-- Tạo election.
-- Thêm ứng viên.
-- Bắt đầu / kết thúc election.
-- Theo dõi encrypted ballots.
-- Thực hiện Homomorphic Tally.
-- Xem kết quả.
-- Export kết quả CSV.
-- Kiểm tra election.
-- Xem Audit Log.
-- Quản lý users.
+- Quản lý cuộc bầu cử
+- Tạo election
+- Thêm ứng viên
+- Bắt đầu / kết thúc election
+- Theo dõi encrypted ballots
+- Thực hiện Homomorphic Tally
+- Xem kết quả
+- Export kết quả CSV
+- Kiểm tra election
+- Xem Audit Log
+- Quản lý users
 
 ### 🗳️ Voter Portal
 
 Voter sử dụng hệ thống để:
 
-- Xem các election đang diễn ra.
-- Chọn ứng viên.
-- Review lựa chọn.
-- Xác nhận bỏ phiếu.
-- Mã hóa phiếu bằng Paillier.
-- Kiểm tra trạng thái đã bỏ phiếu.
-- Xem thông tin bảo mật của ballot.
+- Xem các election đang diễn ra
+- Chọn ứng viên
+- Review lựa chọn
+- Xác nhận bỏ phiếu
+- Mã hóa phiếu bằng Paillier
+- Kiểm tra trạng thái đã bỏ phiếu
+- Xem thông tin bảo mật của ballot
 
 ---
 
-# 🏗️ 2. Công nghệ sử dụng
+## 🏗️ 2. Công nghệ sử dụng
 
 | Công nghệ | Mục đích |
 |---|---|
@@ -54,281 +54,192 @@ Voter sử dụng hệ thống để:
 
 ---
 
-# 🔐 3. Paillier Homomorphic Encryption
+## 🔐 3. Paillier Homomorphic Encryption
 
 Project sử dụng Paillier để mã hóa lựa chọn của voter.
 
 Ví dụ election có 3 ứng viên:
 
-```text
+```
 Nguyễn Văn A
 Trần Văn B
 Lê Văn C
+```
 
-Nếu voter chọn:
+Nếu voter chọn **Nguyễn Văn A**, lựa chọn được biểu diễn thành vector:
 
-Nguyễn Văn A
-
-lựa chọn được biểu diễn thành:
-
+```
 [1, 0, 0]
+```
 
 Sau đó vector được mã hóa:
 
+```
 [Enc(1), Enc(0), Enc(0)]
+```
 
 Database chỉ lưu ciphertext.
 
 Khi tally, hệ thống thực hiện:
 
-Enc(Vote 1)
-     +
-Enc(Vote 2)
-     +
-Enc(Vote 3)
-     +
-...
-     ↓
-Enc(Total)
-     ↓
-Decrypt
-     ↓
-[15, 8, 4]
+```
+Enc(Vote 1) + Enc(Vote 2) + Enc(Vote 3) + ...
+        ↓
+   Enc(Total)
+        ↓
+    Decrypt
+        ↓
+  [15, 8, 4]
+```
 
 Như vậy hệ thống có thể cộng các phiếu đã mã hóa trước khi giải mã kết quả tổng.
 
-🔄 4. Election Lifecycle
+---
+
+## 🔄 4. Election Lifecycle
 
 Mỗi election có 4 trạng thái:
 
-DRAFT
-  │
-  │ Start
-  ▼
-ACTIVE
-  │
-  │ End
-  ▼
-ENDED
-  │
-  │ Homomorphic Tally
-  ▼
-TALLIED
-DRAFT
+```
+DRAFT ──Start──► ACTIVE ──End──► ENDED ──Homomorphic Tally──► TALLIED
+```
 
-Admin có thể:
+**DRAFT** — Admin có thể:
+- Thêm candidate
+- Chỉnh sửa cấu hình election
+- Xóa election
 
-Thêm candidate.
-Chỉnh sửa cấu hình election.
-Xóa election.
-ACTIVE
+**ACTIVE** — Voter có thể:
+- Xem election
+- Chọn candidate
+- Review ballot
+- Confirm vote
 
-Voter có thể:
+**ENDED**
+- Election đã đóng
+- Voter không thể bỏ phiếu thêm
+- Admin có thể thực hiện tally
 
-Xem election.
-Chọn candidate.
-Review ballot.
-Confirm vote.
-ENDED
+**TALLIED** — Kết quả đã được tính toán. Admin có thể:
+- Xem kết quả
+- Export CSV
+- Verify election
 
-Election đã đóng.
+---
 
-Voter không thể bỏ phiếu thêm.
+## 👥 5. Phân quyền
 
-Admin có thể thực hiện tally.
+### 🛡️ Admin Portal có các menu:
+- 📊 Dashboard
+- 🗳️ Elections
+- 🔐 Database
+- 🧮 Tally
+- 📈 Results
+- 🔎 Verify
+- 🧾 Audit Log
+- 👥 Users
 
-TALLIED
-
-Kết quả đã được tính toán.
-
-Admin có thể:
-
-Xem kết quả.
-Export CSV.
-Verify election.
-👥 5. Phân quyền
-🛡️ Admin
-
-Admin Portal có các menu:
-
-📊 Dashboard
-🗳️ Elections
-🔐 Database
-🧮 Tally
-📈 Results
-🔎 Verify
-🧾 Audit Log
-👥 Users
-🗳️ Voter
-
-Voter Portal có:
-
-📊 Dashboard
-🗳️ Bỏ phiếu
-🔐 Ballot Privacy
-📋 Trạng thái
+### 🗳️ Voter Portal có:
+- 📊 Dashboard
+- 🗳️ Bỏ phiếu
+- 🔐 Ballot Privacy
+- 📋 Trạng thái
 
 Admin và Voter sử dụng hai portal riêng biệt.
 
-🎨 6. Giao diện
+---
+
+## 🎨 6. Giao diện
 
 Project hỗ trợ:
 
-🌙 Dark Mode
-☀️ Light Mode
-Sidebar navigation.
-Dashboard.
-Metric cards.
-Status badges.
-Login Portal riêng.
-Responsive layout.
-Quick actions.
-Results Dashboard.
+- 🌙 Dark Mode / ☀️ Light Mode
+- Sidebar navigation
+- Dashboard & metric cards
+- Status badges
+- Login Portal riêng
+- Responsive layout
+- Quick actions
+- Results Dashboard
 
 Dark Mode có thể bật/tắt trực tiếp từ sidebar.
 
-🗳️ 7. Quy trình bỏ phiếu
+---
 
-Voter thực hiện:
+## 🗳️ 7. Quy trình bỏ phiếu
 
-Login
-  ↓
-Voter Dashboard
-  ↓
-Bỏ phiếu
-  ↓
-Chọn candidate
-  ↓
-Review
-  ↓
-Confirm
-  ↓
-Paillier Encryption
-  ↓
-Save Ciphertext
-  ↓
-Vote Completed
+```
+Login → Voter Dashboard → Bỏ phiếu → Chọn candidate → Review
+      → Confirm → Paillier Encryption → Save Ciphertext → Vote Completed
+```
 
 Sau khi xác nhận:
 
-Phiếu không thể thay đổi.
+- Phiếu không thể thay đổi.
+- Mỗi voter chỉ được bỏ một phiếu cho mỗi election.
 
-Mỗi voter chỉ được bỏ một phiếu cho mỗi election.
+---
 
-🧮 8. Homomorphic Tally
+## 🧮 8. Homomorphic Tally
 
-Admin thực hiện:
-
-Admin Login
-    ↓
-Elections
-    ↓
-End Election
-    ↓
-Tally
-    ↓
-Homomorphic Aggregation
-    ↓
-Decrypt Aggregate
-    ↓
-Results
+```
+Admin Login → Elections → End Election → Tally
+            → Homomorphic Aggregation → Decrypt Aggregate → Results
+```
 
 Hệ thống lấy ciphertext của các ballot và thực hiện phép cộng đồng cấu.
+Kết quả cuối cùng được lưu vào bảng `results`.
 
-Kết quả cuối cùng được lưu vào bảng results.
+---
 
-🗄️ 9. Database
+## 🗄️ 9. Database
 
-Project sử dụng SQLite.
+Project sử dụng SQLite. Database được tự động tạo tại:
 
-Database được tự động tạo tại:
-
+```
 data/evoting.db
+```
 
 Các bảng chính:
 
-users
-elections
-candidates
-encrypted_votes
-results
-audit_logs
-users
+**`users`** — lưu username, password hash, role, full name, active status
 
-Lưu:
+**`elections`** — lưu election name, description, status, start time, end time
 
-username
-password hash
-role
-full name
-active status
-elections
+**`candidates`** — lưu candidate name, description, election ID
 
-Lưu:
+**`encrypted_votes`** — lưu election ID, voter ID, encrypted ballot, created time
+> Lựa chọn candidate không được lưu trực tiếp dưới dạng plaintext.
 
-election name
-description
-status
-start time
-end time
-candidates
+**`results`** — lưu candidate, vote count, calculated time
 
-Lưu:
+**`audit_logs`** — lưu các thao tác quan trọng: `CREATE_ELECTION`, `STATUS_ACTIVE`, `STATUS_ENDED`, `CAST_ENCRYPTED_VOTE`, `HOMOMORPHIC_TALLY`, ...
 
-candidate name
-description
-election ID
-encrypted_votes
+---
 
-Lưu:
+## 🔑 10. Key Management
 
-election ID
-voter ID
-encrypted ballot
-created time
+Lần đầu chạy project, hệ thống tự tạo Paillier key pair tại:
 
-Lựa chọn candidate không được lưu trực tiếp dưới dạng plaintext.
+```
+data/paillier_keys.json
+```
 
-results
+File gồm **Public Key** và **Private Key**.
 
-Lưu:
+- Public key được sử dụng để encrypt.
+- Private key được sử dụng để decrypt kết quả tally.
 
-candidate
-vote count
-calculated time
-audit_logs
+> ⚠️ Đây là cách triển khai cho prototype/đồ án học tập. Với hệ thống production, private key không nên được lưu đơn giản trong file JSON local.
 
-Lưu các thao tác quan trọng:
+---
 
-CREATE_ELECTION
-STATUS_ACTIVE
-STATUS_ENDED
-CAST_ENCRYPTED_VOTE
-HOMOMORPHIC_TALLY
-...
-🔑 10. Key Management
+## 📁 11. Cấu trúc project
 
-Lần đầu chạy project, hệ thống tự tạo Paillier key pair:
-
-data/
-└── paillier_keys.json
-
-File gồm:
-
-Public Key
-Private Key
-
-Public key được sử dụng để encrypt.
-
-Private key được sử dụng để decrypt kết quả tally.
-
-⚠️ Đây là cách triển khai cho prototype/đồ án học tập. Với hệ thống production, private key không nên được lưu đơn giản trong file JSON local.
-
-📁 11. Cấu trúc project
+```
 E-Voting/
 │
 ├── app.py
-│
 ├── auth.py
 ├── database.py
 ├── crypto.py
@@ -348,316 +259,232 @@ E-Voting/
 └── data/
     ├── evoting.db
     └── paillier_keys.json
-⚙️ 12. Cài đặt
-Bước 1 — Kiểm tra Python
+```
+
+---
+
+## ⚙️ 12. Cài đặt
+
+### Bước 1 — Kiểm tra Python
+
+```bash
 python --version
+```
 
-Khuyến nghị:
+Khuyến nghị: **Python 3.10+**
 
-Python 3.10+
-Bước 2 — Tạo Virtual Environment
+### Bước 2 — Tạo Virtual Environment
 
 Trong thư mục project:
 
+```bash
 python -m venv .venv
-Bước 3 — Cài thư viện
+```
 
-Trên Windows có thể sử dụng trực tiếp Python trong .venv:
+### Bước 3 — Cài thư viện
 
+Trên Windows có thể sử dụng trực tiếp Python trong `.venv` (không cần activate):
+
+```bash
 .venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-Cách này không cần activate .venv.
+---
 
-▶️ 13. Chạy project
+## ▶️ 13. Chạy project
 
-Sử dụng:
-
+```bash
 .venv\Scripts\python.exe -m streamlit run app.py
+```
 
 Sau khi chạy thành công, Streamlit sẽ hiển thị địa chỉ:
 
+```
 Local URL: http://localhost:8501
+```
 
-Mở trình duyệt:
+Mở trình duyệt tại: http://localhost:8501
 
-http://localhost:8501
-🪟 14. Nếu PowerShell báo lỗi Activate.ps1
+---
+
+## 🪟 14. Nếu PowerShell báo lỗi Activate.ps1
 
 Nếu chạy:
 
+```bash
 .venv\Scripts\activate
+```
 
-và xuất hiện:
+và xuất hiện lỗi:
 
+```
 running scripts is disabled on this system
+```
 
-Không cần activate.
+Không cần activate. Chỉ cần chạy trực tiếp:
 
-Chỉ cần chạy:
-
+```bash
 .venv\Scripts\python.exe -m streamlit run app.py
+```
 
 và khi cài package:
 
+```bash
 .venv\Scripts\python.exe -m pip install -r requirements.txt
-🔑 15. Tài khoản Demo
-🛡️ Admin
-Username: admin
-Password: admin123
-🗳️ Voter 1
-Username: voter1
-Password: 123456
-🗳️ Voter 2
-Username: voter2
-Password: 123456
-🗳️ Voter 3
-Username: voter3
-Password: 123456
-🧪 16. Demo toàn bộ hệ thống
-Bước 1 — Admin Login
+```
 
-Chọn:
+---
 
-🛡️ Admin Portal
+## 🔑 15. Tài khoản Demo
 
-Đăng nhập:
+| Portal | Username | Password |
+|---|---|---|
+| 🛡️ Admin | `admin` | `admin123` |
+| 🗳️ Voter 1 | `voter1` | `123456` |
+| 🗳️ Voter 2 | `voter2` | `123456` |
+| 🗳️ Voter 3 | `voter3` | `123456` |
 
-admin
-admin123
-Bước 2 — Tạo election
+---
 
-Vào:
+## 🧪 16. Demo toàn bộ hệ thống
 
-🗳️ Elections
+**Bước 1 — Admin Login**
+Chọn 🛡️ Admin Portal, đăng nhập `admin` / `admin123`.
 
-Tạo:
+**Bước 2 — Tạo election**
+Vào 🗳️ Elections, tạo election tên **"Bầu chọn lớp trưởng 2026"**, thêm candidate: Nguyễn Văn A, Trần Văn B, Lê Văn C.
 
-Tên:
-Bầu chọn lớp trưởng 2026
+**Bước 3 — Start Election**
+Admin chọn ▶ Bắt đầu. Election chuyển `DRAFT → ACTIVE`.
 
-Thêm candidate:
+**Bước 4 — Voter Login**
+Logout Admin, chọn 🗳️ Voter Portal, đăng nhập `voter1` / `123456`.
 
-Nguyễn Văn A
-Trần Văn B
-Lê Văn C
-Bước 3 — Start Election
+**Bước 5 — Vote**
+Vào 🗳️ Bỏ phiếu, chọn candidate, nhấn 🔍 Review phiếu, kiểm tra lựa chọn, nhấn 🔐 Xác nhận & bỏ phiếu.
 
-Admin chọn:
+**Bước 6 — Kiểm tra Encryption**
+Đăng xuất Voter, đăng nhập Admin, vào 🔐 Database. Có thể thấy encrypted ballot — database không hiển thị trực tiếp "Nguyễn Văn A" mà lưu ciphertext.
 
-▶ Bắt đầu
+**Bước 7 — End Election**
+Admin vào 🗳️ Elections, nhấn ⏹ Kết thúc. Election chuyển `ACTIVE → ENDED`.
 
-Election chuyển:
+**Bước 8 — Homomorphic Tally**
+Vào 🧮 Tally, chọn election, nhấn **Execute Homomorphic Tally**. Hệ thống thực hiện:
 
-DRAFT → ACTIVE
-Bước 4 — Voter Login
+```
+Encrypted Ballots → Homomorphic Addition → Encrypted Total → Decrypt → Vote Counts
+```
 
-Logout Admin.
+---
 
-Chọn:
+## 📈 17. Results
 
-🗳️ Voter Portal
+Sau khi tally, vào 📈 Results. Ví dụ:
 
-Đăng nhập:
+| Candidate | Votes |
+|---|---|
+| Nguyễn Văn A | 15 |
+| Trần Văn B | 8 |
+| Lê Văn C | 4 |
 
-voter1
-123456
-Bước 5 — Vote
+Có thể ⬇ Export CSV để tải kết quả.
 
-Vào:
+---
 
-🗳️ Bỏ phiếu
+## 🔎 18. Verify Election
 
-Chọn candidate.
+Admin vào 🔎 Verify. Hệ thống kiểm tra cơ bản:
 
-Nhấn:
+- Election có candidate hợp lệ
+- Ballot có ciphertext
+- Số vote trong results khớp số encrypted ballots
+- Public key fingerprint
 
-🔍 Review phiếu
+---
 
-Kiểm tra lựa chọn.
+## 🧾 19. Audit Log
 
-Nhấn:
+Admin vào 🧾 Audit Log để kiểm tra các thao tác quan trọng của hệ thống, ví dụ:
 
-🔐 Xác nhận & bỏ phiếu
-Bước 6 — Kiểm tra Encryption
-
-Đăng xuất Voter.
-
-Đăng nhập Admin.
-
-Vào:
-
-🔐 Database
-
-Có thể thấy encrypted ballot.
-
-Database không hiển thị trực tiếp:
-
-Nguyễn Văn A
-
-mà lưu ciphertext.
-
-Bước 7 — End Election
-
-Admin vào:
-
-🗳️ Elections
-
-Nhấn:
-
-⏹ Kết thúc
-
-Election:
-
-ACTIVE → ENDED
-Bước 8 — Homomorphic Tally
-
-Vào:
-
-🧮 Tally
-
-Chọn election.
-
-Nhấn:
-
-Execute Homomorphic Tally
-
-Hệ thống:
-
-Encrypted Ballots
-       ↓
-Homomorphic Addition
-       ↓
-Encrypted Total
-       ↓
-Decrypt
-       ↓
-Vote Counts
-📈 17. Results
-
-Sau khi tally:
-
-📈 Results
-
-Ví dụ:
-
-Nguyễn Văn A     15 votes
-Trần Văn B        8 votes
-Lê Văn C          4 votes
-
-Có thể:
-
-⬇ Export CSV
-
-để tải kết quả.
-
-🔎 18. Verify Election
-
-Admin vào:
-
-🔎 Verify
-
-Hệ thống kiểm tra cơ bản:
-
-Election có candidate hợp lệ.
-Ballot có ciphertext.
-Số vote trong results khớp số encrypted ballots.
-Public key fingerprint.
-🧾 19. Audit Log
-
-Admin vào:
-
-🧾 Audit Log
-
-Có thể kiểm tra các thao tác quan trọng của hệ thống.
-
-Ví dụ:
-
+```
 CREATE_ELECTION
 STATUS_ACTIVE
 CAST_ENCRYPTED_VOTE
 STATUS_ENDED
 HOMOMORPHIC_TALLY
-🔒 20. Các cơ chế bảo mật
+```
+
+---
+
+## 🔒 20. Các cơ chế bảo mật
 
 Project hiện triển khai:
 
-Password Hashing
+**Password Hashing**
+Password không lưu plaintext, sử dụng `PBKDF2-HMAC-SHA256`.
 
-Password không lưu plaintext.
+**Role Separation**
+Admin ≠ Voter. Tài khoản Admin không thể đăng nhập Voter Portal và ngược lại.
 
-Sử dụng:
+**One Vote Per Election**
+Database sử dụng constraint `UNIQUE(election_id, voter_id)` để ngăn một voter bỏ phiếu nhiều lần.
 
-PBKDF2-HMAC-SHA256
-Role Separation
-Admin ≠ Voter
+**Encrypted Ballot**
 
-Tài khoản Admin không thể đăng nhập Voter Portal và ngược lại.
+```
+Vote → Vector → Paillier Encryption → Ciphertext → SQLite
+```
 
-One Vote Per Election
+---
 
-Database sử dụng constraint:
-
-UNIQUE(election_id, voter_id)
-
-để ngăn một voter bỏ phiếu nhiều lần.
-
-Encrypted Ballot
-
-Vote được mã hóa trước khi lưu:
-
-Vote
- ↓
-Vector
- ↓
-Paillier Encryption
- ↓
-Ciphertext
- ↓
-SQLite
-⚠️ 21. Giới hạn của Project
+## ⚠️ 21. Giới hạn của Project
 
 Đây là prototype/academic project, chưa phải hệ thống bầu cử thực tế.
 
 Một hệ thống production cần bổ sung nhiều cơ chế như:
 
-Secure key management / HSM.
-TLS/HTTPS.
-Strong identity verification.
-Secure session management.
-Rate limiting.
-CSRF protection.
-Threat modeling.
-Independent security audit.
-Secure deployment.
-Backup & disaster recovery.
-End-to-end verifiability.
-Public election audit.
-Secure private-key storage.
-Multi-party authorization cho tally.
+- Secure key management / HSM
+- TLS/HTTPS
+- Strong identity verification
+- Secure session management
+- Rate limiting
+- CSRF protection
+- Threat modeling
+- Independent security audit
+- Secure deployment
+- Backup & disaster recovery
+- End-to-end verifiability
+- Public election audit
+- Secure private-key storage
+- Multi-party authorization cho tally
 
-Đặc biệt, private key hiện được lưu local trong:
+Đặc biệt, private key hiện được lưu local trong `data/paillier_keys.json` để phục vụ demo Homomorphic Tally.
 
-data/paillier_keys.json
+---
 
-để phục vụ demo Homomorphic Tally.
-
-🎓 22. Mục tiêu học tập
+## 🎓 22. Mục tiêu học tập
 
 Project minh họa các kiến thức:
 
-Web application development.
-Authentication & authorization.
-Database design.
-Password hashing.
-Homomorphic Encryption.
-Paillier Cryptosystem.
-Secure electronic voting.
-Encrypted data storage.
-Homomorphic aggregation.
-Audit logging.
-UI/UX design.
-Streamlit application development.
-👨‍💻 23. Project Flow tổng quát
+- Web application development
+- Authentication & authorization
+- Database design
+- Password hashing
+- Homomorphic Encryption
+- Paillier Cryptosystem
+- Secure electronic voting
+- Encrypted data storage
+- Homomorphic aggregation
+- Audit logging
+- UI/UX design
+- Streamlit application development
+
+---
+
+## 👨‍💻 23. Project Flow tổng quát
+
+```
                     ┌─────────────────┐
                     │   E-VOTING      │
                     └────────┬────────┘
@@ -671,13 +498,13 @@ Streamlit application development.
           Create Election             View Election
                  │                       │
                  ▼                       ▼
-             Candidates                Vote
+             Candidates                 Vote
                  │                       │
                  ▼                       ▼
           Start Election               Review
                  │                       │
                  │                       ▼
-                 │                  Paillier Encrypt
+                 │                 Paillier Encrypt
                  │                       │
                  │                       ▼
                  │                 Ciphertext DB
@@ -697,13 +524,17 @@ Streamlit application development.
           ┌──────┴──────┐
           ▼             ▼
        Verify       Export CSV
-📌 24. License / Usage
+```
+
+---
+
+## 📌 24. License / Usage
 
 Project được xây dựng cho mục đích:
 
-Học tập.
-Nghiên cứu.
-Demo môn học.
-Minh họa Homomorphic Encryption.
+- Học tập
+- Nghiên cứu
+- Demo môn học
+- Minh họa Homomorphic Encryption
 
-Không sử dụng project hiện tại cho một cuộc bầu cử thực tế hoặc hệ thống yêu cầu mức độ bảo mật cao.
+> Không sử dụng project hiện tại cho một cuộc bầu cử thực tế hoặc hệ thống yêu cầu mức độ bảo mật cao.
